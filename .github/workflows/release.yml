@@ -86,7 +86,6 @@ jobs:
         run: |
           import os
           import shutil
-          import zipfile
           from pathlib import Path
 
           workspace = Path(os.environ['GITHUB_WORKSPACE'])
@@ -124,20 +123,6 @@ jobs:
                   if (target / name).read_bytes() != (project / name).read_bytes():
                       raise ValueError(f'Unexpected changes to shipped resource: {name}')
 
-          # The unchanged ISS references the historical "Add new registry keys"
-          # filenames, while the current project ships "Add registry keys".
-          # Keep the canonical scripts and add byte-identical compatibility copies.
-          # Never execute registry scripts as part of the build.
-          for language in ('english', 'spanish'):
-              canonical = target / 'Shell Integration' / f'Add registry keys [{language}].bat'
-              alias = target / 'Shell Integration' / f'Add new registry keys [{language}].bat'
-              if alias.exists():
-                  if not alias.is_file() or alias.read_bytes() != canonical.read_bytes():
-                      raise ValueError(f'Conflicting installer launcher: {alias.name}')
-              else:
-                  shutil.copy2(canonical, alias)
-              print(f'Included installer compatibility launcher: {alias.name}')
-
           print('Staged application and required distribution resources.')
 
       - name: Upload application binaries
@@ -159,8 +144,8 @@ jobs:
       changelog-path: 'Docs/CHANGELOG.md'
       executable: 'WallPin.exe'
 
-      # Replace the legacy application payload, leaving the original ZIP unchanged.
-      replace-app-payload: true
+      # Require an empty application directory in the installer source archive.
+      replace-app-payload: false
 
       # Exclude PDB symbols and assembly XML documentation from both packages.
       # Preserve runtime dependencies and configuration files.
